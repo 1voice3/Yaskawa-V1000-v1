@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>V1000 Technical Manual Viewer</title>
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:Segoe UI,Arial,sans-serif;background:#e8edf3;color:#111;display:flex;flex-direction:column;height:100vh}
+.bar{background:#0b3c8c;color:#fff;padding:8px 12px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.bar a.back{background:#fff;color:#0b3c8c;font-weight:700;text-decoration:none;padding:6px 12px;border-radius:5px}
+.bar button,.bar select,.bar input{padding:5px 8px;border-radius:4px;border:1px solid #0a2c66;font-size:13px}
+.bar button{background:#dfe9f7;cursor:pointer}.bar span{font-size:13px}
+.main{flex:1;display:flex;min-height:0}
+.side{width:330px;background:#fff;border-right:1px solid #9ab;overflow:auto;padding:8px;font-size:13px}
+.side h4{margin:8px 0 4px;color:#0b3c8c}.side a{display:block;padding:3px 4px;color:#0b3c8c;cursor:pointer;text-decoration:none;border-radius:3px}.side a:hover{background:#e3edfb}
+.res{border-bottom:1px solid #dde;padding:4px 2px}.res b{color:#0b3c8c}.res small{color:#444}.res mark{background:#ffe27a}
+iframe{flex:1;border:0;background:#777}
+@media(max-width:800px){.side{display:none}}
+</style></head><body>
+<div class="bar"><a class="back" id="back" href="index.html">&#9664; Back to simulator</a>
+<b>V1000 Technical Manual (SIEP C710606 18F)</b>
+<button id="prev">&lt;</button><span>Page</span><input id="pg" type="number" min="1" max="512" value="1" style="width:70px"><button id="go">Go</button><button id="next">&gt;</button>
+<a href="#" id="newtab" style="color:#cfe0ff;font-size:12px" target="_blank" rel="noopener">open PDF in new tab</a></div>
+<div class="main"><div class="side"><input id="q" placeholder="Search manual text (e.g. C1-01, speed search, KEB)" style="width:100%;padding:6px">
+<div id="res" style="margin-top:6px;font-size:12px;color:#555">Search needs the page-text file <code>manual-pages.txt</code> next to this page and an http/https server (GitHub Pages works). The PDF viewer below works without it.</div>
+<h4>Contents</h4><div id="toc"></div></div>
+<iframe id="pdf" title="V1000 manual"></iframe></div>
+<script>
+const PDF='V1000_Technical-Manual_SIEPC71060618.pdf';
+const TOC=[["Preface & Safety", 11], ["1 Receiving", 23], ["2 Mechanical Installation", 35], ["3 Electrical Installation", 47], ["3.2 Standard Connection Diagram", 50], ["3.8 I/O Connections (S3 sink/source)", 68], ["3.9 Frequency Reference (S1)", 70], ["4 Start-Up & Operation", 77], ["4.2 LED Operator", 80], ["4.3 Drive & Programming Modes", 85], ["4.5 Application Selection", 96], ["4.7 Auto-Tuning", 102], ["5 Parameter Details", 115], ["5.2 b: Application (b3 Speed Search, b5 PID)", 121], ["5.3 C: Tuning", 147], ["5.4 d: Reference Settings", 159], ["5.5 E: Motor Parameters", 169], ["5.7 H: Terminal Functions", 184], ["5.8 L: Protection (L2 KEB)", 213], ["5.11 U: Monitors", 254], ["6 Troubleshooting", 258], ["6.3 Alarms, Faults, Errors", 263], ["7 Periodic Inspection", 310], ["8 Peripheral Devices", 326], ["A Specifications", 341], ["B Parameter List", 353], ["C MEMOBUS/Modbus", 431], ["D Standards", 463], ["Index", 495]];
+const qs=new URLSearchParams(location.search);
+let page=Math.max(1,parseInt(qs.get('page'))||1);
+const back=qs.get('back')||'index.html';
+document.getElementById('back').href=back;
+function show(n){page=Math.max(1,Math.min(512,n));document.getElementById('pg').value=page;
+ const u=PDF+'#page='+page+'&zoom=page-width';document.getElementById('pdf').src=u;document.getElementById('newtab').href=u;
+ history.replaceState(null,'','?page='+page+'&back='+encodeURIComponent(back))}
+document.getElementById('go').onclick=()=>show(+document.getElementById('pg').value);
+document.getElementById('prev').onclick=()=>show(page-1);document.getElementById('next').onclick=()=>show(page+1);
+document.getElementById('pg').onkeydown=e=>{if(e.key==='Enter')show(+e.target.value)};
+const toc=document.getElementById('toc');TOC.forEach(t=>{const a=document.createElement('a');a.textContent=t[0]+'  (p.'+t[1]+')';a.onclick=()=>show(t[1]);toc.appendChild(a)});
+let PAGES=null;
+fetch('manual-pages.txt').then(r=>r.json()).then(j=>{PAGES=j;document.getElementById('res').textContent='Type to search all 512 pages.'}).catch(()=>{});
+document.getElementById('q').oninput=e=>{const q=e.target.value.trim().toLowerCase();const out=document.getElementById('res');if(!PAGES||q.length<2){return}
+ const hits=[];for(let i=0;i<PAGES.length&&hits.length<60;i++){const t=PAGES[i];const k=t.toLowerCase().indexOf(q);if(k>=0){hits.push([i,t.slice(Math.max(0,k-50),k+90),q.length,Math.min(50,k)])}}
+ out.innerHTML=hits.length?hits.map(h=>'<div class="res"><a onclick="show('+(h[0]+1)+')"><b>Page '+(h[0]+1)+'</b></a><br><small>'+h[1].replace(/[<>&]/g,'')+'</small></div>').join(''):'No matches.'};
+show(page);
+</script></body></html>
